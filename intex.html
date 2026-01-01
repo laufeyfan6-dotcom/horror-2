@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FLASHLIGHT HORROR</title>
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: black;
+    overflow: hidden;
+}
+canvas {
+    display: block;
+}
+#map {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    width: 150px;
+    height: 150px;
+    background: #111;
+    border: 2px solid red;
+}
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+<canvas id="map"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const mapCanvas = document.getElementById("map");
+const mapCtx = mapCanvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const player = { x: canvas.width/2, y: canvas.height/2, speed: 3 };
+const monsters = [
+    { x: 200, y: 200 },
+    { x: 800, y: 500 }
+];
+
+let mouse = { x: player.x, y: player.y };
+document.addEventListener("mousemove", e => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+
+document.addEventListener("keydown", e => {
+    if (e.key === "w") player.y -= player.speed;
+    if (e.key === "s") player.y += player.speed;
+    if (e.key === "a") player.x -= player.speed;
+    if (e.key === "d") player.x += player.speed;
+});
+
+function drawFlashlight() {
+    ctx.fillStyle = "rgba(0,0,0,0.95)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    const gradient = ctx.createRadialGradient(
+        player.x, player.y, 50,
+        player.x, player.y, 350
+    );
+    gradient.addColorStop(0, "rgba(255,255,255,0.9)");
+    gradient.addColorStop(1, "rgba(0,0,0,1)");
+
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 350, 0, Math.PI*2);
+    ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+}
+
+function moveMonsters() {
+    monsters.forEach(m => {
+        const dx = player.x - m.x;
+        const dy = player.y - m.y;
+        const dist = Math.hypot(dx, dy);
+        m.x += dx / dist;
+        m.y += dy / dist;
+
+        if (dist < 20) {
+            alert("THEY GOT YOU");
+            location.reload();
+        }
+    });
+}
+
+function drawEntities() {
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 5, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.fillStyle = "red";
+    monsters.forEach(m => {
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 8, 0, Math.PI*2);
+        ctx.fill();
+    });
+}
+
+function drawMap() {
+    mapCtx.clearRect(0,0,150,150);
+
+    const scaleX = 150 / canvas.width;
+    const scaleY = 150 / canvas.height;
+
+    mapCtx.fillStyle = "white";
+    mapCtx.fillRect(player.x*scaleX, player.y*scaleY, 4, 4);
+
+    mapCtx.fillStyle = "red";
+    monsters.forEach(m => {
+        mapCtx.fillRect(m.x*scaleX, m.y*scaleY, 4, 4);
+    });
+}
+
+function loop() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    moveMonsters();
+    drawEntities();
+    drawFlashlight();
+    drawMap();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+</body>
+</html>
